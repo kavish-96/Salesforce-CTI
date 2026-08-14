@@ -10,6 +10,12 @@ import Timeline from './components/Timeline';
 import Login from './components/Login';
 import { callService } from './services/callService';
 import { siprtcService } from './services/siprtcService';
+import runtimeConfigService from './services/runtimeConfigService';
+
+window.runtimeConfigService = runtimeConfigService;
+window.refreshRuntimeConfiguration = async () => {
+  return await runtimeConfigService.refresh();
+};
 
 function App() {
   const navigate = useNavigate();
@@ -25,11 +31,13 @@ function App() {
   const [isOnHold, setIsOnHold] = useState(false);
 
   const [sipUsername, setSipUsername] =
-    useState('sip:SIP1782131820832@phone.dev.r1.scb-global.com');
-  const [sipPassword, setSipPassword] = useState('6975680373');
+    useState('sip:SIP1784621849828@phone.dev.r1.scb-global.com');
+  const [sipPassword, setSipPassword] = useState('0543232706');
   const [registrationStatus, setRegistrationStatus] = useState('unregistered');
 
   const timerRef = useRef(null);
+
+  // const SALESFORCE_ORIGIN = 'https://orgfarm-04ae29aaeb-dev-ed.develop.lightning.force.com';
 
   function resetCall() {
     setCallStatus('idle');
@@ -50,6 +58,10 @@ function App() {
       }
     }).catch((err) => {
       console.error('Failed to initialize SDK', err);
+    });
+
+    runtimeConfigService.initialize().catch((err) => {
+      console.error('Failed to initialize Runtime Config', err);
     });
   }, []);
 
@@ -159,9 +171,11 @@ function App() {
       console.log('BUILD CHECK v7', new Date().toISOString());
       console.log('Incoming data:', data, 'BUILD:', data.build);
 
-      if (data.type === 'incoming_call') {
-        navigate('/dialpad');
-        setCallStatus('incoming');
+      if (data.type === "incoming_call") {
+
+        // Always show incoming call
+        navigate("/dialpad");
+        setCallStatus("incoming");
 
         setCurrentCall({
           customer_name: data.customer_name,
@@ -169,10 +183,11 @@ function App() {
           ticket_id: data.ticket_id,
         });
 
-        try {
-          window.parent.postMessage(
+        // Only control the CRM navigation
+        if (runtimeConfigService.isFeatureEnabled("screen_pop")) {
+          window.top.postMessage(
             {
-              type: 'incoming_call',
+              type: "incoming_call",
               phone: data.phone,
               customer_name: data.customer_name,
               ticket_id: data.ticket_id,
@@ -180,9 +195,9 @@ function App() {
             '*'
           );
 
-          console.log('Salesforce message sent');
-        } catch (e) {
-          console.error('Salesforce postMessage failed', e);
+          console.log("Salesforce Screen Pop triggered");
+        } else {
+          console.log("Screen Pop disabled");
         }
       } else if (data.type === 'outbound_call_started') {
         navigate('/dialpad');
@@ -206,6 +221,12 @@ function App() {
         }
 
         console.log('Click-to-call event received', data);
+
+
+        if (!runtimeConfigService.isFeatureEnabled('click_to_call')) {
+          console.log('Click-to-call disabled by Portal');
+          return;
+        }
 
         setCurrentCall({
           phone: data.phone,
@@ -253,7 +274,7 @@ function App() {
   const handleAccept = () => {
     const ret = siprtcService.answer();
     if (ret === 'success') {
-      window.parent.postMessage(
+      window.top.postMessage(
         {
           type: 'call_accepted',
           phone: currentCall?.phone,
@@ -267,7 +288,7 @@ function App() {
   const handleReject = () => {
     const ret = siprtcService.reject();
     if (ret === 'success') {
-      window.parent.postMessage(
+      window.top.postMessage(
         {
           type: 'call_rejected',
           phone: currentCall?.phone,
@@ -280,7 +301,7 @@ function App() {
   const handleEndCall = () => {
     const ret = siprtcService.hangup();
     if (ret === 'success') {
-      window.parent.postMessage(
+      window.top.postMessage(
         {
           type: 'call_ended',
           phone: currentCall?.phone,

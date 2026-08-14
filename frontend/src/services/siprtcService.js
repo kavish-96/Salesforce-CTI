@@ -46,8 +46,41 @@ class SipRTCService {
 
   handleSDKEvent(status, event) {
     console.log("SDK EVENT:", status, event);
+    
+    if (['ended', 'failed', 'cancelled', 'rejected'].includes(status)) {
+      console.log(`Task closing being triggered for status: ${status}`);
+      this.forceCloseTask();
+    }
+    
     if (this.onEventCallback) {
       this.onEventCallback(status, event);
+    }
+  }
+
+  async forceCloseTask() {
+    if (!this.workerInfo || !this.workerInfo.worker_id) {
+      return;
+    }
+    
+    try {
+      console.log('[TaskRouter] Calling backend...');
+      const response = await fetch('http://localhost:8001/api/taskrouter/force-close', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          workerId: this.workerInfo.worker_id
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      console.log('[TaskRouter] Backend response received.');
+    } catch (error) {
+      console.log('[TaskRouter] Error calling backend.', error);
     }
   }
 
@@ -62,7 +95,7 @@ class SipRTCService {
       app_secret: "4OkP6h1NENKOcEv3ZMxz4XfMBhJLAukStz72NGgt",
       base_url: "https://api.dev.r1.scb-global.com",
       taskrouter_url: "https://taskrouter.dev.r1.scb-global.com",
-      worker_id: "WK606E5036BE4D4402924FE7C4F3471FE3",
+      worker_id: "WKF760256A62C24006AE5563FCFB3B72D1",
       workspace_id: "WSBA0A49A999774C7EBE0A775D6DB655B5",
       available_activity: "WAC7BD94C475B54D91AD079A2774FF7776",
       unavailable_activity: "WA2FB41115EB224FCCA845D8F601D21A37",
