@@ -6,8 +6,8 @@ class CallService {
 
   connect(onMessageCallback) {
     this.onMessage = onMessageCallback;
-    // this.ws = new WebSocket('ws://localhost:8001/ws');
-    this.ws = new WebSocket('wss://salesforce-cti.onrender.com/ws');
+    this.ws = new WebSocket('ws://localhost:8001/ws');
+    // this.ws = new WebSocket('wss://salesforce-cti.onrender.com/ws');
 
     this.ws.onopen = () => {
       console.log('WebSocket Connected');

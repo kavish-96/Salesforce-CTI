@@ -46,12 +46,12 @@ class SipRTCService {
 
   handleSDKEvent(status, event) {
     console.log("SDK EVENT:", status, event);
-    
+
     if (['ended', 'failed', 'cancelled', 'rejected'].includes(status)) {
       console.log(`Task closing being triggered for status: ${status}`);
       this.forceCloseTask();
     }
-    
+
     if (this.onEventCallback) {
       this.onEventCallback(status, event);
     }
@@ -61,10 +61,10 @@ class SipRTCService {
     if (!this.workerInfo || !this.workerInfo.worker_id) {
       return;
     }
-    
+
     try {
       console.log('[TaskRouter] Calling backend...');
-      const response = await fetch('http://localhost:8001/api/taskrouter/force-close', {
+      const response = await fetch('https://salesforce-cti.onrender.com/api/taskrouter/force-close', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -73,7 +73,7 @@ class SipRTCService {
           workerId: this.workerInfo.worker_id
         })
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
